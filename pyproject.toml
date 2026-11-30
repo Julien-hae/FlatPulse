@@ -10,7 +10,7 @@ readme = "README.md"
 
 [tool.poetry.dependencies]
 python = "~3.14"
-httpx = "^0.28.1"
+httpx = ">=0.28.1,<0.30.0"
 parsel = "^1.11.0"
 psycopg = {version = "^3.2", extras = ["binary", "pool"]}
 
