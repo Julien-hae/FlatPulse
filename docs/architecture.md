@@ -98,7 +98,7 @@ ne pas diverger.
 
 | Table | Une ligne par | À retenir |
 |---|---|---|
-| `sources` | régie scrapée | `poll_interval_s` et `rate_limit_rpm` propres à la source |
+| `sources` | régie scrapée | `poll_interval_s` et `rate_limit_rpm` propres à la source, strictement positifs ; valeurs versionnées dans `sql/sources.sql` (#147) |
 | `listings` | annonce, unique sur `(source_id, external_id)` | montants en centimes (§4.1), `fingerprint` pour le dedup |
 | `users` | abonné, identifié par `telegram_id` ou `email` | `plan` porte l'offre (§4.2) |
 | `search_profiles` | jeu de critères d'un abonné | les hard filters du matching (§5.3) |

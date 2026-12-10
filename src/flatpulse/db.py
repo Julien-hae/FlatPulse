@@ -210,7 +210,12 @@ async def get_active_profiles() -> list[dict[str, Any]]:
 
 
 async def get_active_sources() -> list[SourceConfig]:
-    """Every active source."""
+    """The sources the pipeline should poll, those with `is_active` set.
+
+    A source is switched off in the database, without a redeploy. Each row carries
+    the rate measured for it (`sql/sources.sql`), from which the pipeline builds
+    its `RateLimiter`.
+    """
     async with get_pool().connection() as conn:
         cursor = await conn.execute("SELECT * FROM sources WHERE is_active")
         sources = await cursor.fetchall()

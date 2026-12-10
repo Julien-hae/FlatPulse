@@ -6,6 +6,9 @@
 > Naef, Burger, Comptoir : localisation, titres et types revus après l'audit en direct
 > du 08.11.2026 (#131, résultats dans `docs/live-audit.md`).
 > Aucune régie ne nécessite Playwright.
+> Les débits des régies en production (Naef, Burger, Comptoir) sont chargés en base
+> depuis `sql/sources.sql` (#147) : c'est ce fichier qui fait foi, à mettre à jour avec
+> toute nouvelle mesure ci-dessous.
 
 Les volumes sont des **fiches distinctes**, pagination suivie et dédupliquée — pas des
 cartes d'une page. La colonne Genève ne compte que le canton, quand la source permet de

@@ -197,14 +197,19 @@ class TestSourceRegistry(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rpm_by_slug, {"naef": 10, "burger": 4, "comptoir": 6})
 
     async def test_schema_rejects_non_positive_rpm(self) -> None:
-        """Reject negative rpm."""
+        """Reject a zero or negative rate or poll interval, as `TokenBucket` does."""
         sql = (
-            "INSERT INTO sources (slug, name, base_url, scraper_class, poll_interval_s, rate_limit_rpm) "
-            "VALUES ('test', 'Test', 'http://test', 'TestScraper', 120, 0)"
+            "INSERT INTO sources (slug, name, base_url, scraper_class, "
+            "poll_interval_s, rate_limit_rpm) "
+            "VALUES ('test', 'Test', 'https://www.naef.ch', 'TestScraper', %s, %s)"
         )
-        with self.assertRaises(psycopg.errors.CheckViolation):
-            async with db.get_pool().connection() as conn:
-                await conn.execute(sql)
+        for poll_interval_s, rate_limit_rpm in ((120, 0), (120, -1), (0, 10), (-1, 10)):
+            with (
+                self.subTest(poll_interval_s=poll_interval_s, rpm=rate_limit_rpm),
+                self.assertRaises(psycopg.errors.CheckViolation),
+            ):
+                async with db.get_pool().connection() as conn:
+                    await conn.execute(sql, (poll_interval_s, rate_limit_rpm))
 
     async def test_get_active_sources_excludes_inactive(self) -> None:
         """Load the seed and exclude inactive sources."""
