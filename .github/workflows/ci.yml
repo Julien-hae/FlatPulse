@@ -80,6 +80,9 @@ jobs:
         # ON_ERROR_STOP : un DDL cassé fait échouer le job ici, pas au premier test.
         run: psql --no-psqlrc -v ON_ERROR_STOP=1 -q -d "$FLATPULSE_TEST_DATABASE_URL" -f sql/schema.sql
 
+      - name: Charger le registre des sources
+        run: psql --no-psqlrc -v ON_ERROR_STOP=1 -q -d "$FLATPULSE_TEST_DATABASE_URL" -f sql/sources.sql
+
       - name: Suite de tests
         # `coverage run` reprend la command_line de pyproject.toml :
         # -m xmlrunner discover --output-file junittest.xml
