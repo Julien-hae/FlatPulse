@@ -23,7 +23,7 @@ from psycopg.abc import Params, QueryNoTemplate
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from flatpulse.common.models import Listing
+from flatpulse.common.models import Listing, SourceConfig
 
 type Pool = AsyncConnectionPool[AsyncConnection[DictRow]]
 
@@ -209,11 +209,22 @@ async def get_active_profiles() -> list[dict[str, Any]]:
         return await cursor.fetchall()
 
 
-async def get_active_sources() -> list[dict[str, Any]]:
+async def get_active_sources() -> list[SourceConfig]:
     """Every active source."""
     async with get_pool().connection() as conn:
         cursor = await conn.execute("SELECT * FROM sources WHERE is_active")
-        return await cursor.fetchall()
+        sources = await cursor.fetchall()
+        return [
+            SourceConfig(
+                slug=s["slug"],
+                name=s["name"],
+                base_url=s["base_url"],
+                scraper_class=s["scraper_class"],
+                poll_interval_s=s["poll_interval_s"],
+                rate_limit_rpm=s["rate_limit_rpm"],
+            )
+            for s in sources
+        ]
 
 
 async def insert_notification(

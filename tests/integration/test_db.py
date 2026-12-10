@@ -193,14 +193,14 @@ class TestSourceRegistry(unittest.IsolatedAsyncioTestCase):
         sources = await db.get_active_sources()
 
         self.assertEqual(len(sources), 3)
-        rpm_by_slug = {source["slug"]: source["rate_limit_rpm"] for source in sources}
+        rpm_by_slug = {source.slug: source.rate_limit_rpm for source in sources}
         self.assertEqual(rpm_by_slug, {"naef": 10, "burger": 4, "comptoir": 6})
 
     async def test_schema_rejects_non_positive_rpm(self) -> None:
         """Reject negative rpm."""
         sql = (
             "INSERT INTO sources (slug, name, base_url, scraper_class, poll_interval_s, rate_limit_rpm) "
-            "VALUES ('test', 'Test', 'http://test', 'TestScraper', 120, -1)"
+            "VALUES ('test', 'Test', 'http://test', 'TestScraper', 120, 0)"
         )
         with self.assertRaises(psycopg.errors.CheckViolation):
             async with db.get_pool().connection() as conn:
@@ -213,4 +213,4 @@ class TestSourceRegistry(unittest.IsolatedAsyncioTestCase):
             await conn.execute(SOURCES_SEED.read_text())
             await conn.execute(sql)
         sources = await db.get_active_sources()
-        self.assertEqual({source["slug"] for source in sources}, {"naef", "comptoir"})
+        self.assertEqual({source.slug for source in sources}, {"naef", "comptoir"})
