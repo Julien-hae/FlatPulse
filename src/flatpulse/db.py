@@ -209,6 +209,13 @@ async def get_active_profiles() -> list[dict[str, Any]]:
         return await cursor.fetchall()
 
 
+async def get_active_sources() -> list[dict[str, Any]]:
+    """Every active source."""
+    async with get_pool().connection() as conn:
+        cursor = await conn.execute("SELECT * FROM sources WHERE is_active")
+        return await cursor.fetchall()
+
+
 async def insert_notification(
     user_id: int, listing_id: int, profile_id: int, channel: str, score: float
 ) -> None:

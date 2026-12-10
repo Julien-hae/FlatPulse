@@ -109,6 +109,23 @@ docker compose up -d        # PostgreSQL 16, schéma chargé depuis sql/schema.s
 L'application ne lit pas `.env` toute seule : `set -a; . ./.env; set +a` le charge dans
 le shell.
 
+Si le port 5432 est déjà occupé (`port is already allocated`), ne pas arrêter
+l'autre base : choisir un port libre, par exemple 5433. Dans `.env`, régler
+`POSTGRES_PORT=5433` et modifier le port de `DATABASE_URL` en conséquence
+(`localhost:5433`). Puis relancer `docker compose up -d postgres`.
+Si ces variables sont déjà exportées dans le shell, recharger `.env` avant de
+relancer Compose : les variables du shell sont prioritaires.
+
+Pour un démarrage ponctuel sans modifier `.env` :
+
+```shell
+POSTGRES_PORT=5433 docker compose up -d --wait postgres
+```
+
+Le port interne reste 5432 ; seules les connexions depuis l'hôte utilisent 5433.
+Adapter aussi `FLATPULSE_TEST_DATABASE_URL` si les tests d'intégration utilisent
+cette instance, en visant une base dédiée aux tests (ils en vident les tables).
+
 ## Configuration
 
 Les variables d'environnement, leurs valeurs par défaut et celles qui sont

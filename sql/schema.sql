@@ -14,8 +14,7 @@ CREATE TABLE sources (
     base_url        TEXT NOT NULL,
     scraper_class   VARCHAR(100) NOT NULL,
     poll_interval_s INT NOT NULL DEFAULT 120,
-    rate_limit_rpm  INT NOT NULL DEFAULT 10,
-    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    rate_limit_rpm INT NOT NULL DEFAULT 10 CHECK (rate_limit_rpm > 0),    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
     config          JSONB DEFAULT '{}',
     last_scraped_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ DEFAULT NOW()

@@ -15,12 +15,15 @@ import os
 import unittest
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import psycopg
 
 from flatpulse import db
 from flatpulse.common.models import Listing, PropertyType
 
 TEST_DATABASE_URL = os.environ.get("FLATPULSE_TEST_DATABASE_URL", "")
-
+SOURCES_SEED = Path(__file__).parents[2] / "sql" / "sources.sql"
 LISTING = Listing(
     external_id="12345",
     external_url="https://www.naef.ch/louer/appartements/geneve/12345",
@@ -165,3 +168,49 @@ class TestDatabaseLayer(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             await db.count_notifications_since(user_id, datetime.now(UTC)), 0
         )
+
+
+@unittest.skipUnless(
+    TEST_DATABASE_URL, "Set FLATPULSE_TEST_DATABASE_URL to a disposable database"
+)
+class TestSourceRegistry(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self) -> None:
+        await db.open_pool(TEST_DATABASE_URL)
+        self.addAsyncCleanup(db.close_pool)
+        async with db.get_pool().connection() as conn:
+            await conn.execute(
+                "TRUNCATE notifications, search_profiles, users, listings, sources "
+                "RESTART IDENTITY CASCADE"
+            )
+
+    async def test_seed_creates_the_mvp_sources(self) -> None:
+        """Read content from sql/sources.sql, send it twice and check no duplicates."""
+        sql_file = SOURCES_SEED.read_text()
+        async with db.get_pool().connection() as conn:
+            await conn.execute(sql_file)
+            await conn.execute(sql_file)
+
+        sources = await db.get_active_sources()
+
+        self.assertEqual(len(sources), 3)
+        rpm_by_slug = {source["slug"]: source["rate_limit_rpm"] for source in sources}
+        self.assertEqual(rpm_by_slug, {"naef": 10, "burger": 4, "comptoir": 6})
+
+    async def test_schema_rejects_non_positive_rpm(self) -> None:
+        """Reject negative rpm."""
+        sql = (
+            "INSERT INTO sources (slug, name, base_url, scraper_class, poll_interval_s, rate_limit_rpm) "
+            "VALUES ('test', 'Test', 'http://test', 'TestScraper', 120, -1)"
+        )
+        with self.assertRaises(psycopg.errors.CheckViolation):
+            async with db.get_pool().connection() as conn:
+                await conn.execute(sql)
+
+    async def test_get_active_sources_excludes_inactive(self) -> None:
+        """Load the seed and exclude inactive sources."""
+        sql = "UPDATE sources SET is_active = FALSE WHERE slug = 'burger'"
+        async with db.get_pool().connection() as conn:
+            await conn.execute(SOURCES_SEED.read_text())
+            await conn.execute(sql)
+        sources = await db.get_active_sources()
+        self.assertEqual({source["slug"] for source in sources}, {"naef", "comptoir"})

@@ -108,3 +108,7 @@ class TestRateLimiter(unittest.IsolatedAsyncioTestCase):
             await limiter.acquire("burger")
         with self.assertRaises(KeyError):
             limiter.can_acquire("burger")
+
+    def test_negative_rpm_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            RateLimiter({"comptoir": -6})
